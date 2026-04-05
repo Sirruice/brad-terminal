@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brad · Research Terminal</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080b0f;
+  --s1: #0e1218;
+  --s2: #141920;
+  --s3: #1c2330;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.11);
+  --green: #00d97e;
+  --green2: rgba(0,217,126,0.12);
+  --blue: #3b82f6;
+  --blue2: rgba(59,130,246,0.12);
+  --amber: #f59e0b;
+  --amber2: rgba(245,158,11,0.1);
+  --red: #f43f5e;
+  --red2: rgba(244,63,94,0.1);
+  --purple: #a78bfa;
+  --text: #e2e8f0;
+  --t2: #94a3b8;
+  --t3: #4b5563;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans KR', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  min-height: 100vh;
+}
+
+/* HEADER */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--s1);
+  position: sticky; top: 0; z-index: 100;
+}
+.topbar-left { display: flex; align-items: center; gap: 16px; }
+.logo {
+  font-family: var(--mono); font-size: 13px; font-weight: 500;
+  color: var(--green); letter-spacing: 0.05em;
+}
+.logo span { color: var(--t3); }
+.topbar-badge {
+  font-family: var(--mono); font-size: 10px;
+  background: var(--s3); border: 1px solid var(--border2);
+  padding: 3px 8px; border-radius: 4px; color: var(--t2);
+}
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+#clock {
+  font-family: var(--mono); font-size: 12px; color: var(--t2);
+}
+.refresh-all {
+  font-family: var(--mono); font-size: 11px;
+  background: var(--green2); border: 1px solid rgba(0,217,126,0.25);
+  color: var(--green); padding: 5px 12px; border-radius: 5px;
+  cursor: pointer; transition: all 0.15s;
+}
+.refresh-all:hover { background: rgba(0,217,126,0.2); }
+.refresh-all:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* LAYOUT */
+.main { padding: 16px 20px; display: grid; gap: 14px; }
+.row { display: grid; gap: 14px; }
+.row-3 { grid-template-columns: 1fr 1fr 1fr; }
+.row-2 { grid-template-columns: 2fr 3fr; }
+.row-2b { grid-template-columns: 1fr 1fr; }
+.row-full { grid-template-columns: 1fr; }
+@media (max-width: 900px) {
+  .row-3, .row-2, .row-2b { grid-template-columns: 1fr; }
+}
+
+/* CARD */
+.card {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden;
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--s2);
+}
+.card-title {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--t2); letter-spacing: 0.12em; text-transform: uppercase;
+  display: flex; align-items: center; gap: 6px;
+}
+.dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.dot-green { background: var(--green); }
+.dot-blue { background: var(--blue); }
+.dot-amber { background: var(--amber); }
+.dot-purple { background: var(--purple); }
+.dot-red { background: var(--red); }
+.card-body { padding: 12px 14px; }
+.card-action {
+  font-family: var(--mono); font-size: 10px;
+  background: transparent; border: 1px solid var(--border2);
+  color: var(--t2); padding: 4px 10px; border-radius: 4px;
+  cursor: pointer; transition: all 0.15s;
+}
+.card-action:hover { border-color: var(--green); color: var(--green); }
+.card-action:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* WATCHLIST */
+.watchlist { display: flex; flex-direction: column; gap: 0; }
+.stock-row {
+  display: grid; grid-template-columns: 1fr auto auto;
+  align-items: center; gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+}
+.stock-row:last-child { border-bottom: none; }
+.stock-row:hover { background: var(--s2); }
+.stock-ticker { font-family: var(--mono); font-size: 12px; font-weight: 500; }
+.stock-name { font-size: 11px; color: var(--t3); margin-top: 1px; }
+.stock-price {
+  font-family: var(--mono); font-size: 13px; font-weight: 500;
+  text-align: right;
+}
+.stock-chg {
+  font-family: var(--mono); font-size: 11px;
+  padding: 2px 6px; border-radius: 3px; text-align: right; min-width: 60px;
+}
+.up { color: var(--green); background: var(--green2); }
+.dn { color: var(--red); background: var(--red2); }
+.flat { color: var(--t2); background: var(--s3); }
+.loading-row { padding: 8px 14px; color: var(--t3); font-size: 12px; font-family: var(--mono); }
+
+/* EARNINGS */
+.earnings-list { display: flex; flex-direction: column; gap: 8px; }
+.earnings-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 7px;
+  background: var(--s2); border: 1px solid var(--border);
+}
+.earnings-date {
+  font-family: var(--mono); font-size: 11px;
+  background: var(--s3); border: 1px solid var(--border2);
+  padding: 4px 8px; border-radius: 4px; min-width: 56px;
+  text-align: center; line-height: 1.3;
+}
+.earnings-date .month { font-size: 9px; color: var(--t3); display: block; }
+.earnings-date .day { font-size: 14px; font-weight: 500; }
+.earnings-info { flex: 1; }
+.earnings-company { font-size: 13px; font-weight: 500; }
+.earnings-sub { font-size: 11px; color: var(--t3); margin-top: 2px; }
+.earnings-badge {
+  font-family: var(--mono); font-size: 9px; padding: 3px 7px;
+  border-radius: 3px; white-space: nowrap;
+}
+.badge-soon { background: var(--amber2); color: var(--amber); border: 1px solid rgba(245,158,11,0.2); }
+.badge-watch { background: var(--blue2); color: var(--blue); border: 1px solid rgba(59,130,246,0.2); }
+
+/* FEED */
+.feed { display: flex; flex-direction: column; gap: 0; max-height: 420px; overflow-y: auto; }
+.feed::-webkit-scrollbar { width: 4px; }
+.feed::-webkit-scrollbar-track { background: transparent; }
+.feed::-webkit-scrollbar-thumb { background: var(--s3); border-radius: 2px; }
+.feed-item {
+  padding: 11px 14px; border-bottom: 1px solid var(--border);
+  cursor: pointer; transition: background 0.1s;
+}
+.feed-item:last-child { border-bottom: none; }
+.feed-item:hover { background: var(--s2); }
+.feed-item.expanded { background: var(--s2); }
+.feed-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+.feed-source {
+  font-family: var(--mono); font-size: 9px; padding: 2px 7px; border-radius: 3px;
+  text-transform: uppercase; letter-spacing: 0.08em;
+}
+.src-tf { background: var(--green2); color: var(--green); }
+.src-sa { background: var(--blue2); color: var(--blue); }
+.src-kr { background: var(--amber2); color: var(--amber); }
+.feed-date { font-family: var(--mono); font-size: 10px; color: var(--t3); }
+.feed-title { font-size: 13px; font-weight: 500; line-height: 1.4; margin-bottom: 4px; }
+.feed-summary { font-size: 12px; color: var(--t2); line-height: 1.6; display: none; }
+.feed-item.expanded .feed-summary { display: block; }
+.feed-kps { margin-top: 6px; display: none; }
+.feed-item.expanded .feed-kps { display: block; }
+.feed-kp {
+  display: flex; gap: 6px; font-size: 11px; color: var(--t2);
+  line-height: 1.5; margin-bottom: 3px;
+}
+.feed-kp::before { content: '›'; color: var(--green); flex-shrink: 0; }
+.feed-insight {
+  margin-top: 8px; padding: 7px 10px;
+  background: var(--amber2); border: 1px solid rgba(245,158,11,0.15);
+  border-radius: 5px; font-size: 11px; color: #d4a843; line-height: 1.5;
+  display: none;
+}
+.feed-item.expanded .feed-insight { display: block; }
+.feed-insight-label {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
+  color: var(--amber); text-transform: uppercase; margin-bottom: 3px;
+}
+.feed-empty {
+  padding: 24px 14px; text-align: center;
+  font-size: 12px; color: var(--t3); font-family: var(--mono);
+}
+.feed-loading {
+  padding: 20px 14px; display: flex; align-items: center; gap: 10px;
+  font-size: 12px; color: var(--t3); font-family: var(--mono);
+}
+
+/* TOPIC SCANNER */
+.topic-input-row {
+  display: flex; gap: 8px; margin-bottom: 12px;
+}
+.topic-input {
+  flex: 1; background: var(--s2); border: 1px solid var(--border2);
+  color: var(--text); font-family: var(--mono); font-size: 12px;
+  padding: 8px 12px; border-radius: 6px; outline: none;
+  transition: border-color 0.15s;
+}
+.topic-input:focus { border-color: rgba(0,217,126,0.4); }
+.topic-input::placeholder { color: var(--t3); }
+.topic-btn {
+  font-family: var(--mono); font-size: 11px;
+  background: var(--green2); border: 1px solid rgba(0,217,126,0.25);
+  color: var(--green); padding: 8px 14px; border-radius: 6px;
+  cursor: pointer; white-space: nowrap; transition: all 0.15s;
+}
+.topic-btn:hover:not(:disabled) { background: rgba(0,217,126,0.2); }
+.topic-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.topic-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.preset {
+  font-family: var(--mono); font-size: 10px;
+  background: var(--s3); border: 1px solid var(--border);
+  color: var(--t2); padding: 4px 9px; border-radius: 4px;
+  cursor: pointer; transition: all 0.1s;
+}
+.preset:hover { border-color: var(--border2); color: var(--text); }
+.topic-result {
+  font-size: 13px; line-height: 1.8; color: var(--t2);
+  white-space: pre-wrap; min-height: 60px;
+}
+.topic-result strong { color: var(--text); }
+
+/* SPINNER */
+.spin {
+  display: inline-block; width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid rgba(0,217,126,0.2); border-top-color: var(--green);
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* STATUS */
+.status-line {
+  font-family: var(--mono); font-size: 10px; color: var(--t3);
+  padding: 6px 14px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 6px;
+}
+
+/* SCROLLBAR global */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--s3); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">BRAD<span>/</span>TERMINAL</div>
+    <div class="topbar-badge">Semiconductor · AI Infra · Memory</div>
+  </div>
+  <div class="topbar-right">
+    <div id="clock"></div>
+    <button class="refresh-all" id="refreshAll" onclick="refreshAll()">⟳ 전체 새로고침</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ROW 1: Watchlist + Earnings + Topic -->
+  <div class="row row-3">
+
+    <!-- WATCHLIST -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot dot-green"></span>Watchlist</div>
+        <button class="card-action" id="btnStocks" onclick="loadStocks()">새로고침</button>
+      </div>
+      <div class="watchlist" id="watchlist">
+        <div class="loading-row"><span class="spin"></span> 로딩 중...</div>
+      </div>
+      <div class="status-line" id="stockStatus">—</div>
+    </div>
+
+    <!-- EARNINGS CALENDAR -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot dot-amber"></span>실적 캘린더</div>
+      </div>
+      <div class="card-body">
+        <div class="earnings-list">
+          <div class="earnings-item">
+            <div class="earnings-date"><span class="month">APR</span><span class="day">23</span></div>
+            <div class="earnings-info">
+              <div class="earnings-company">삼성전자 (005930)</div>
+              <div class="earnings-sub">Q1 2026 잠정실적 · HBM 수율 코멘트 주목</div>
+            </div>
+            <div class="earnings-badge badge-soon">D-18</div>
+          </div>
+          <div class="earnings-item">
+            <div class="earnings-date"><span class="month">APR</span><span class="day">29</span></div>
+            <div class="earnings-info">
+              <div class="earnings-company">SK하이닉스 (000660)</div>
+              <div class="earnings-sub">Q1 2026 · HBM4 가이던스 핵심</div>
+            </div>
+            <div class="earnings-badge badge-soon">D-24</div>
+          </div>
+          <div class="earnings-item">
+            <div class="earnings-date"><span class="month">MAY</span><span class="day">~</span></div>
+            <div class="earnings-info">
+              <div class="earnings-company">Micron Technology (MU)</div>
+              <div class="earnings-sub">FQ3 2026 · DRAM/HBM ASP 트렌드</div>
+            </div>
+            <div class="earnings-badge badge-watch">확인필요</div>
+          </div>
+          <div class="earnings-item">
+            <div class="earnings-date"><span class="month">MAY</span><span class="day">28</span></div>
+            <div class="earnings-info">
+              <div class="earnings-company">NVIDIA (NVDA)</div>
+              <div class="earnings-sub">Q1 FY27 · Blackwell 수요 가이던스</div>
+            </div>
+            <div class="earnings-badge badge-watch">D-53</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOPIC SCANNER -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot dot-purple"></span>토픽 스캐너</div>
+      </div>
+      <div class="card-body">
+        <div class="topic-presets">
+          <span class="preset" onclick="setTopic('HBM4 수요 전망 2026')">HBM4</span>
+          <span class="preset" onclick="setTopic('NAND 가격 사이클 2026')">NAND 사이클</span>
+          <span class="preset" onclick="setTopic('TSMC N2 파운드리 수요')">TSMC N2</span>
+          <span class="preset" onclick="setTopic('Vera Rubin NVL72 수요')">Vera Rubin</span>
+          <span class="preset" onclick="setTopic('optical interconnect 1.6T CPO')">광인터커넥트</span>
+          <span class="preset" onclick="setTopic('AAOI Applied Optoelectronics')">AAOI</span>
+        </div>
+        <div class="topic-input-row">
+          <input class="topic-input" id="topicInput" placeholder="조사할 주제 입력..." onkeydown="if(event.key==='Enter')scanTopic()">
+          <button class="topic-btn" id="btnTopic" onclick="scanTopic()">스캔 ›</button>
+        </div>
+        <div class="topic-result" id="topicResult" style="color:var(--t3);font-size:12px;font-family:var(--mono);">
+          주제를 입력하거나 프리셋을 선택하세요.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 2: Research Feed -->
+  <div class="row row-2b">
+
+    <!-- TRENDFORCE -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot dot-green"></span>TrendForce</div>
+        <button class="card-action" id="btnTF" onclick="loadFeed('tf')">스캔</button>
+      </div>
+      <div class="feed" id="feedTF">
+        <div class="feed-empty">스캔 버튼을 눌러 최신 글을 불러오세요.</div>
+      </div>
+      <div class="status-line" id="statusTF">—</div>
+    </div>
+
+    <!-- SEMIANALYSIS -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot dot-blue"></span>SemiAnalysis</div>
+        <button class="card-action" id="btnSA" onclick="loadFeed('sa')">스캔</button>
+      </div>
+      <div class="feed" id="feedSA">
+        <div class="feed-empty">스캔 버튼을 눌러 최신 글을 불러오세요.</div>
+      </div>
+      <div class="status-line" id="statusSA">—</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API = 'https://api.anthropic.com/v1/messages';
+const MODEL = 'claude-sonnet-4-20250514';
+
+// Clock
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleString('ko-KR', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Calc days until
+function daysUntil(month, day) {
+  const now = new Date();
+  const target = new Date(now.getFullYear(), month-1, day);
+  if (target < now) target.setFullYear(now.getFullYear()+1);
+  return Math.ceil((target - now) / 86400000);
+}
+document.querySelectorAll('.earnings-badge.badge-soon').forEach((el, i) => {
+  const dates = [[4,23],[4,29]];
+  if(dates[i]) el.textContent = 'D-' + daysUntil(...dates[i]);
+});
+
+// API call — returns full text from all text blocks
+async function callClaude(system, user, useSearch=false) {
+  const body = {
+    model: MODEL, max_tokens: 3000,
+    system,
+    messages: [{ role: 'user', content: user }]
+  };
+  if (useSearch) body.tools = [{ type: 'web_search_20250305', name: 'web_search' }];
+  const res = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    const e = await res.json().catch(()=>({}));
+    throw new Error(e.error?.message || 'API Error ' + res.status);
+  }
+  const data = await res.json();
+  return (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+}
+
+// 2-step: Step1 searches freely, Step2 formats to JSON without search
+async function searchThenFormat(searchPrompt, formatInstructions) {
+  const rawText = await callClaude(
+    'You are a semiconductor investment researcher. Search the web and clearly summarize what you find.',
+    searchPrompt,
+    true
+  );
+  if (!rawText.trim()) throw new Error('검색 결과가 없습니다.');
+  const jsonText = await callClaude(
+    'You are a JSON formatter. Convert input text into the exact JSON format requested. Output ONLY the raw JSON array starting with [ — no explanation, no markdown, no code fences.',
+    formatInstructions + '\n\n---\nRESEARCH TEXT:\n' + rawText,
+    false
+  );
+  return jsonText;
+}
+
+function parseJSON(text) {
+  let c = text.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
+  const s = c.indexOf('['), e = c.lastIndexOf(']');
+  if (s !== -1 && e > s) c = c.slice(s, e + 1);
+  try { return JSON.parse(c); }
+  catch(_) {
+    c = c.replace(/,\s*([}\]])/g, '$1');
+    return JSON.parse(c);
+  }
+}
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── WATCHLIST ──
+const STOCKS = [
+  { ticker:'NVDA',    name:'NVIDIA',          market:'US' },
+  { ticker:'000660',  name:'SK하이닉스',       market:'KR' },
+  { ticker:'005930',  name:'삼성전자',         market:'KR' },
+  { ticker:'MU',      name:'Micron',          market:'US' },
+  { ticker:'TSM',     name:'TSMC',            market:'US' },
+  { ticker:'AAOI',    name:'Applied Opto',    market:'US' },
+];
+
+async function loadStocks() {
+  const btn = document.getElementById('btnStocks');
+  const el = document.getElementById('watchlist');
+  const status = document.getElementById('stockStatus');
+  btn.disabled = true;
+  el.innerHTML = '<div class="loading-row"><span class="spin"></span> 시세 조회 중...</div>';
+  status.innerHTML = '<span class="spin"></span> 로딩 중';
+
+  const tickers = STOCKS.map(s=>s.ticker).join(', ');
+  const searchQ = `Search for current stock prices today for these tickers: ${tickers}. Include price, change amount, and percentage change for each.`;
+  const formatQ = `Convert the stock price data into this exact JSON array format:
+[{"ticker":"NVDA","price":"123.45","changePct":"+1.05%"},{"ticker":"000660","price":"180,000","changePct":"+1.2%"},...]
+Include all these tickers: ${tickers}. Use -- if data unavailable.`;
+
+  try {
+    const jsonText = await searchThenFormat(searchQ, formatQ);
+    const data = parseJSON(jsonText);
+    renderStocks(data);
+    status.textContent = '업데이트: ' + new Date().toLocaleTimeString('ko-KR');
+  } catch(e) {
+    el.innerHTML = '<div class="loading-row" style="color:var(--red)">오류: ' + esc(e.message) + '</div>';
+    status.textContent = '실패';
+  }
+  btn.disabled = false;
+}
+
+function renderStocks(data) {
+  const el = document.getElementById('watchlist');
+  const map = {};
+  data.forEach(d => { map[d.ticker] = d; });
+  el.innerHTML = STOCKS.map(s => {
+    const d = map[s.ticker] || {};
+    const price = d.price || '—';
+    const chg = d.changePct || '';
+    const isUp = chg.startsWith('+');
+    const isDn = chg.startsWith('-');
+    const cls = isUp ? 'up' : isDn ? 'dn' : 'flat';
+    return `<div class="stock-row">
+      <div>
+        <div class="stock-ticker">${esc(s.ticker)}</div>
+        <div class="stock-name">${esc(s.name)}</div>
+      </div>
+      <div class="stock-price">${esc(price)}</div>
+      <div class="stock-chg ${cls}">${esc(chg||'—')}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── FEED ──
+async function loadFeed(src) {
+  const isTF = src==='tf';
+  const feedEl = document.getElementById(isTF?'feedTF':'feedSA');
+  const statusEl = document.getElementById(isTF?'statusTF':'statusSA');
+  const btn = document.getElementById(isTF?'btnTF':'btnSA');
+  const sourceName = isTF ? 'TrendForce (trendforce.com)' : 'SemiAnalysis (semianalysis.com)';
+  const tagCls = isTF ? 'src-tf' : 'src-sa';
+  const tagLabel = isTF ? 'TrendForce' : 'SemiAnalysis';
+
+  btn.disabled = true;
+  feedEl.innerHTML = '<div class="feed-loading"><span class="spin"></span> 검색 중 (1/2)...</div>';
+  statusEl.innerHTML = '<span class="spin"></span> 스캔 중';
+
+  const today = new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+
+  const searchQ = `Today is ${today}. Find the 3-5 most recent articles from ${sourceName} published in the past 7 days. Focus on: DRAM/HBM/NAND pricing, AI chip demand, memory supply-demand, foundry capacity, optical interconnects. For each article, write down: title, publication date, a detailed summary in Korean (3 sentences), 3 key takeaway points in Korean, an investment insight mentioning relevant stocks, and the URL.`;
+
+  const formatQ = `Convert the research summaries into this exact JSON array. Each item must have these fields:
+{"title":"영문 제목","date":"YYYY-MM-DD","summary":"한국어 3문장 요약","keyPoints":["포인트1","포인트2","포인트3"],"investInsight":"투자 인사이트 (관련종목 포함)","url":"https://..."}
+Output a JSON array of 3-5 items. Start your output with [ and end with ].`;
+
+  try {
+    feedEl.innerHTML = '<div class="feed-loading"><span class="spin"></span> 요약 정리 중 (2/2)...</div>';
+    const jsonText = await searchThenFormat(searchQ, formatQ);
+    const articles = parseJSON(jsonText);
+    if (!articles.length) {
+      feedEl.innerHTML = '<div class="feed-empty">최신 글을 찾지 못했습니다.</div>';
+    } else {
+      feedEl.innerHTML = articles.map((a) => `
+        <div class="feed-item" onclick="toggleFeed(this)">
+          <div class="feed-meta">
+            <span class="feed-source ${tagCls}">${tagLabel}</span>
+            <span class="feed-date">${esc(a.date||'')}</span>
+          </div>
+          <div class="feed-title">${esc(a.title||'')}</div>
+          <div class="feed-summary">${esc(a.summary||'')}</div>
+          ${(a.keyPoints||[]).length ? `<div class="feed-kps">${(a.keyPoints||[]).map(k=>`<div class="feed-kp">${esc(k)}</div>`).join('')}</div>` : ''}
+          ${a.investInsight ? `<div class="feed-insight"><div class="feed-insight-label">💡 투자 인사이트</div>${esc(a.investInsight)}</div>` : ''}
+        </div>`).join('');
+    }
+    statusEl.textContent = `${articles.length}건 · ` + new Date().toLocaleTimeString('ko-KR');
+  } catch(e) {
+    feedEl.innerHTML = `<div class="feed-empty" style="color:var(--red)">오류: ${esc(e.message)}</div>`;
+    statusEl.textContent = '실패';
+  }
+  btn.disabled = false;
+}
+
+function toggleFeed(el) {
+  el.classList.toggle('expanded');
+}
+
+// ── TOPIC SCANNER ──
+function setTopic(t) {
+  document.getElementById('topicInput').value = t;
+  scanTopic();
+}
+
+async function scanTopic() {
+  const input = document.getElementById('topicInput');
+  const resultEl = document.getElementById('topicResult');
+  const btn = document.getElementById('btnTopic');
+  const topic = input.value.trim();
+  if (!topic) return;
+
+  btn.disabled = true;
+  resultEl.style.color = 'var(--t3)';
+  resultEl.innerHTML = '<span class="spin"></span> 스캔 중...';
+
+  const today = new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const sys = `You are a semiconductor and AI investment analyst. Answer in Korean. Be concise and insight-focused.`;
+  const usr = `Today is ${today}. Research this topic: "${topic}"
+Search for the latest news and data from the past 2 weeks.
+Provide:
+1. **현황**: 최신 상황 2-3문장
+2. **핵심 데이터**: 구체적 수치나 사실 2-3개
+3. **투자 시사점**: 관련 종목/섹터에 미치는 영향
+Keep it concise and data-driven. Format with markdown bold for headers.`;
+
+  try {
+    const text = await callClaude(sys, usr, true);
+    resultEl.style.color = 'var(--t2)';
+    resultEl.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g,'<br>');
+  } catch(e) {
+    resultEl.style.color = 'var(--red)';
+    resultEl.textContent = '오류: ' + e.message;
+  }
+  btn.disabled = false;
+}
+
+// ── REFRESH ALL ──
+async function refreshAll() {
+  const btn = document.getElementById('refreshAll');
+  btn.disabled = true;
+  btn.textContent = '⟳ 새로고침 중...';
+  await Promise.allSettled([
+    loadStocks(),
+    loadFeed('tf'),
+    loadFeed('sa')
+  ]);
+  btn.disabled = false;
+  btn.textContent = '⟳ 전체 새로고침';
+}
+
+// Auto-load on start
+loadStocks();
+</script>
+</body>
+</html>
