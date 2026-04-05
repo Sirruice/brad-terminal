@@ -269,9 +269,73 @@ body {
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--s3); border-radius: 3px; }
+
+/* API KEY OVERLAY */
+.key-overlay {
+  position: fixed; inset: 0; z-index: 999;
+  background: rgba(8,11,15,0.97);
+  display: flex; align-items: center; justify-content: center;
+}
+.key-overlay.hidden { display: none; }
+.key-box {
+  background: var(--s1); border: 1px solid var(--border2);
+  border-radius: 14px; padding: 2rem 2.5rem;
+  width: 100%; max-width: 440px;
+}
+.key-logo {
+  font-family: var(--mono); font-size: 14px; font-weight: 500;
+  color: var(--green); letter-spacing: 0.05em; margin-bottom: 1.5rem;
+}
+.key-logo span { color: var(--t3); }
+.key-label {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em;
+  color: var(--t2); text-transform: uppercase; margin-bottom: 8px;
+}
+.key-input {
+  width: 100%; background: var(--s2); border: 1px solid var(--border2);
+  color: var(--text); font-family: var(--mono); font-size: 12px;
+  padding: 10px 14px; border-radius: 7px; outline: none;
+  transition: border-color 0.15s; margin-bottom: 12px;
+}
+.key-input:focus { border-color: rgba(0,217,126,0.4); }
+.key-input::placeholder { color: var(--t3); }
+.key-submit {
+  width: 100%; font-family: var(--mono); font-size: 12px;
+  background: var(--green2); border: 1px solid rgba(0,217,126,0.3);
+  color: var(--green); padding: 10px; border-radius: 7px;
+  cursor: pointer; transition: all 0.15s; margin-bottom: 12px;
+}
+.key-submit:hover { background: rgba(0,217,126,0.22); }
+.key-note {
+  font-size: 11px; color: var(--t3); line-height: 1.6;
+  font-family: var(--mono);
+}
+.key-note a { color: var(--t2); }
+.key-indicator {
+  font-family: var(--mono); font-size: 10px;
+  display: flex; align-items: center; gap: 6px; cursor: pointer;
+}
+.key-indicator .dot { flex-shrink: 0; }
+
 </style>
 </head>
 <body>
+
+
+<div class="key-overlay" id="keyOverlay">
+  <div class="key-box">
+    <div class="key-logo">BRAD<span>/</span>TERMINAL</div>
+    <div class="key-label">Anthropic API Key</div>
+    <input class="key-input" id="keyInput" type="password"
+      placeholder="sk-ant-api03-..."
+      onkeydown="if(event.key==='Enter')saveKey()">
+    <button class="key-submit" onclick="saveKey()">접속하기 →</button>
+    <div class="key-note">
+      키는 브라우저 로컬에만 저장되며 외부로 전송되지 않습니다.<br>
+      발급: <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>
+    </div>
+  </div>
+</div>
 
 <div class="topbar">
   <div class="topbar-left">
@@ -280,6 +344,7 @@ body {
   </div>
   <div class="topbar-right">
     <div id="clock"></div>
+    <div class="key-indicator" onclick="resetKey()" title="API 키 변경"><span class="dot dot-green" id="keyDot" style="background:var(--t3)"></span><span id="keyStatus" style="font-family:var(--mono);font-size:10px;color:var(--t3)">키 없음</span></div>
     <button class="refresh-all" id="refreshAll" onclick="refreshAll()">⟳ 전체 새로고침</button>
   </div>
 </div>
@@ -403,6 +468,37 @@ body {
 const API = 'https://api.anthropic.com/v1/messages';
 const MODEL = 'claude-sonnet-4-20250514';
 
+// ── API KEY MANAGEMENT ──
+function getKey() { return localStorage.getItem('brad_api_key') || ''; }
+function saveKey() {
+  const val = document.getElementById('keyInput').value.trim();
+  if (!val.startsWith('sk-')) {
+    document.getElementById('keyInput').style.borderColor = 'var(--red)';
+    return;
+  }
+  localStorage.setItem('brad_api_key', val);
+  document.getElementById('keyOverlay').classList.add('hidden');
+  document.getElementById('keyDot').style.background = 'var(--green)';
+  document.getElementById('keyStatus').style.color = 'var(--green)';
+  document.getElementById('keyStatus').textContent = '키 연결됨';
+}
+function resetKey() {
+  if (!confirm('API 키를 변경하시겠습니까?')) return;
+  localStorage.removeItem('brad_api_key');
+  location.reload();
+}
+function initKey() {
+  const k = getKey();
+  if (k) {
+    document.getElementById('keyOverlay').classList.add('hidden');
+    document.getElementById('keyDot').style.background = 'var(--green)';
+    document.getElementById('keyStatus').style.color = 'var(--green)';
+    document.getElementById('keyStatus').textContent = '키 연결됨';
+    // Do NOT auto-load — user clicks refresh manually
+  }
+}
+initKey();
+
 // Clock
 function updateClock() {
   const now = new Date();
@@ -427,14 +523,16 @@ document.querySelectorAll('.earnings-badge.badge-soon').forEach((el, i) => {
 // API call — returns full text from all text blocks
 async function callClaude(system, user, useSearch=false) {
   const body = {
-    model: MODEL, max_tokens: 3000,
+    model: MODEL, max_tokens: 1500,
     system,
     messages: [{ role: 'user', content: user }]
   };
   if (useSearch) body.tools = [{ type: 'web_search_20250305', name: 'web_search' }];
+  const apiKey = getKey();
+  if (!apiKey) { document.getElementById('keyOverlay').classList.remove('hidden'); throw new Error('API 키가 없습니다.'); }
   const res = await fetch(API, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
     body: JSON.stringify(body)
   });
   if (!res.ok) {
@@ -448,14 +546,14 @@ async function callClaude(system, user, useSearch=false) {
 // 2-step: Step1 searches freely, Step2 formats to JSON without search
 async function searchThenFormat(searchPrompt, formatInstructions) {
   const rawText = await callClaude(
-    'You are a semiconductor investment researcher. Search the web and clearly summarize what you find.',
+    'You are a research assistant. Search and summarize briefly.',
     searchPrompt,
     true
   );
   if (!rawText.trim()) throw new Error('검색 결과가 없습니다.');
   const jsonText = await callClaude(
-    'You are a JSON formatter. Convert input text into the exact JSON format requested. Output ONLY the raw JSON array starting with [ — no explanation, no markdown, no code fences.',
-    formatInstructions + '\n\n---\nRESEARCH TEXT:\n' + rawText,
+    'Output ONLY a raw JSON array. No explanation, no markdown.',
+    formatInstructions + '\nDATA:\n' + rawText.slice(0, 6000),
     false
   );
   return jsonText;
@@ -495,10 +593,8 @@ async function loadStocks() {
   status.innerHTML = '<span class="spin"></span> 로딩 중';
 
   const tickers = STOCKS.map(s=>s.ticker).join(', ');
-  const searchQ = `Search for current stock prices today for these tickers: ${tickers}. Include price, change amount, and percentage change for each.`;
-  const formatQ = `Convert the stock price data into this exact JSON array format:
-[{"ticker":"NVDA","price":"123.45","changePct":"+1.05%"},{"ticker":"000660","price":"180,000","changePct":"+1.2%"},...]
-Include all these tickers: ${tickers}. Use -- if data unavailable.`;
+  const searchQ = `Current stock prices for: ${tickers}`;
+  const formatQ = `Output JSON array only: [{"ticker":"X","price":"0.00","changePct":"+0.0%"},...] for tickers: ${tickers}. Use "--" if unavailable.`;
 
   try {
     const jsonText = await searchThenFormat(searchQ, formatQ);
@@ -550,11 +646,8 @@ async function loadFeed(src) {
 
   const today = new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
 
-  const searchQ = `Today is ${today}. Find the 3-5 most recent articles from ${sourceName} published in the past 7 days. Focus on: DRAM/HBM/NAND pricing, AI chip demand, memory supply-demand, foundry capacity, optical interconnects. For each article, write down: title, publication date, a detailed summary in Korean (3 sentences), 3 key takeaway points in Korean, an investment insight mentioning relevant stocks, and the URL.`;
-
-  const formatQ = `Convert the research summaries into this exact JSON array. Each item must have these fields:
-{"title":"영문 제목","date":"YYYY-MM-DD","summary":"한국어 3문장 요약","keyPoints":["포인트1","포인트2","포인트3"],"investInsight":"투자 인사이트 (관련종목 포함)","url":"https://..."}
-Output a JSON array of 3-5 items. Start your output with [ and end with ].`;
+  const searchQ = `Latest 3 articles from ${sourceName} this week about DRAM HBM NAND AI chips memory pricing`;
+  const formatQ = `JSON array of articles: [{"title":"...","date":"YYYY-MM-DD","summary":"한국어 요약 2문장","keyPoints":["점1","점2"],"investInsight":"투자 인사이트","url":"..."}]. Output only the JSON array.`;
 
   try {
     feedEl.innerHTML = '<div class="feed-loading"><span class="spin"></span> 요약 정리 중 (2/2)...</div>';
@@ -639,8 +732,6 @@ async function refreshAll() {
   btn.textContent = '⟳ 전체 새로고침';
 }
 
-// Auto-load on start
-loadStocks();
 </script>
 </body>
 </html>
